@@ -1,0 +1,1406 @@
+<!-- Redline — resume tailoring console -->
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+  :root{
+    --void:#0A0E1A;
+    --panel:#111A33;
+    --panel-2:#0E1630;
+    --border:rgba(140,160,220,0.16);
+    --border-strong:rgba(140,160,220,0.35);
+    --cyan:#5CEBDB;
+    --cyan-dim:rgba(92,235,219,0.14);
+    --amber:#FFB454;
+    --amber-dim:rgba(255,180,84,0.14);
+    --coral:#FF6B6B;
+    --coral-dim:rgba(255,107,107,0.14);
+    --violet:#9B8CFF;
+    --text:#E8ECF7;
+    --text-dim:#8C97B8;
+    --text-faint:#586388;
+    --radius:4px;
+    --display:'Chakra Petch', sans-serif;
+    --body:'Inter', sans-serif;
+    --mono:'JetBrains Mono', monospace;
+  }
+
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background:var(--void); color:var(--text); font-family:var(--body); line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,h4{ font-family:var(--display); margin:0; color:var(--text); }
+  p{ margin:0; }
+  a{ color:var(--cyan); }
+  button{ font-family:var(--body); cursor:pointer; }
+  textarea, input{ font-family:var(--body); }
+  ::selection{ background:var(--cyan-dim); }
+
+  .app-shell{
+    min-height:100vh;
+    background-color:var(--void);
+    background-image:
+      radial-gradient(ellipse 900px 460px at 50% -8%, rgba(92,235,219,0.14), transparent 62%),
+      linear-gradient(rgba(140,160,220,0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(140,160,220,0.05) 1px, transparent 1px);
+    background-size:auto, 44px 44px, 44px 44px;
+  }
+
+  .wrap{ max-width:1100px; margin:0 auto; padding:0 28px; }
+
+  /* ---------- status bar ---------- */
+  .status-bar{
+    position:sticky; top:0; z-index:30;
+    background:rgba(10,14,26,0.86); backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--border);
+  }
+  .status-bar .wrap{ display:flex; align-items:center; justify-content:space-between; padding:11px 28px; }
+  .brand{ font-family:var(--display); font-weight:700; font-size:16px; letter-spacing:0.01em; }
+  .brand span{ color:var(--cyan); }
+  .status-right{ display:flex; align-items:center; gap:18px; font-family:var(--mono); font-size:11.5px; color:var(--text-dim); letter-spacing:0.03em; }
+  #auth-area{ display:flex; align-items:center; gap:10px; }
+  #auth-area .text-link{ font-size:11.5px; }
+  #auth-user-email{ color:var(--text); max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:inline-block; }
+
+  .auth-overlay{
+    display:none; position:fixed; inset:0; background:rgba(5,7,14,0.72); backdrop-filter:blur(4px);
+    z-index:50; align-items:center; justify-content:center; padding:20px;
+  }
+  .auth-overlay.active{ display:flex; }
+  .auth-modal{ background:var(--panel); border:1px solid var(--border); border-radius:6px; padding:30px; max-width:380px; width:100%; }
+  .auth-close{ position:absolute; top:14px; right:14px; background:none; border:none; color:var(--text-dim); font-size:14px; }
+  .auth-close:hover{ color:var(--coral); }
+  .auth-modal h3{ font-size:20px; margin-top:4px; }
+  .auth-sub{ font-size:13px; color:var(--text-dim); margin-top:8px; margin-bottom:22px; line-height:1.5; }
+  .auth-actions{ display:flex; flex-direction:column; gap:10px; margin-top:18px; }
+  .auth-actions .btn{ width:100%; text-align:center; justify-content:center; }
+  .auth-toggle{ margin-top:18px; text-align:center; font-family:var(--mono); font-size:12px; color:var(--text-dim); }
+  .auth-toggle .text-link{ margin-left:6px; }
+  .auth-forgot{ display:block; margin-top:10px; font-size:11.5px; }
+
+  .dashboard-section{ padding:36px 0 0; }
+  .dashboard-card{ background:var(--panel); border:1px solid var(--border); border-radius:6px; padding:26px 28px; }
+  .dashboard-card h2{ font-size:24px; margin-top:6px; margin-bottom:20px; }
+  .dash-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:22px; }
+  @media(max-width:760px){ .dash-grid{ grid-template-columns:repeat(2,1fr); } }
+  .dash-stat{ background:var(--panel-2); border:1px solid var(--border); border-radius:var(--radius); padding:14px 16px; }
+  .dash-stat-num{ font-family:var(--display); font-size:17px; font-weight:600; color:var(--cyan); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .dash-stat-lbl{ font-family:var(--mono); font-size:9.5px; color:var(--text-faint); letter-spacing:0.06em; margin-top:6px; }
+  .status-dot{ width:6px; height:6px; border-radius:50%; background:var(--cyan); display:inline-block; margin-right:6px; box-shadow:0 0 6px var(--cyan); animation:pulse-dot 2.2s ease-in-out infinite; }
+  @keyframes pulse-dot{ 0%,100%{ opacity:1; } 50%{ opacity:0.4; } }
+
+  /* ---------- HUD corner frame (applied via JS to .hud-panel) ---------- */
+  .hud-panel{ position:relative; }
+  .hud-corner{ position:absolute; width:14px; height:14px; pointer-events:none; opacity:0; animation:corner-in 0.6s ease forwards; animation-delay:0.15s; }
+  .hud-corner.tl{ top:-1px; left:-1px; border-top:2px solid var(--cyan); border-left:2px solid var(--cyan); }
+  .hud-corner.tr{ top:-1px; right:-1px; border-top:2px solid var(--cyan); border-right:2px solid var(--cyan); }
+  .hud-corner.bl{ bottom:-1px; left:-1px; border-bottom:2px solid var(--cyan); border-left:2px solid var(--cyan); }
+  .hud-corner.br{ bottom:-1px; right:-1px; border-bottom:2px solid var(--cyan); border-right:2px solid var(--cyan); }
+  @keyframes corner-in{ from{ opacity:0; } to{ opacity:0.75; } }
+  .hud-panel:hover .hud-corner{ opacity:1; filter:drop-shadow(0 0 4px var(--cyan)); }
+  .hud-panel--warn .hud-corner{ border-color:var(--coral) !important; }
+  .hud-panel--warn:hover .hud-corner{ filter:drop-shadow(0 0 4px var(--coral)); }
+
+  .btn:focus-visible, textarea:focus-visible, input:focus-visible{ outline:2px solid var(--cyan); outline-offset:2px; }
+
+  /* ---------- hero ---------- */
+  .hero{ padding:64px 0 56px; }
+  .hero-grid{ display:grid; grid-template-columns:1.05fr 0.95fr; gap:48px; align-items:start; }
+  @media(max-width:900px){ .hero-grid{ grid-template-columns:1fr; gap:36px; } }
+
+  .eyebrow{
+    font-family:var(--mono); font-size:11.5px; letter-spacing:0.12em; text-transform:uppercase;
+    color:var(--cyan); display:flex; align-items:center; gap:8px; margin-bottom:16px;
+  }
+  .eyebrow::before{ content:''; width:6px; height:6px; background:var(--cyan); display:inline-block; box-shadow:0 0 6px var(--cyan); }
+
+  .hero h1{
+    font-size:clamp(32px,4.4vw,48px); line-height:1.08; letter-spacing:-0.01em; font-weight:700;
+    opacity:0; animation:rise-in 0.7s ease forwards; animation-delay:0.05s;
+  }
+  .hero h1 em{ font-style:normal; color:var(--cyan); }
+  .hero p.lede{
+    font-size:17.5px; color:var(--text-dim); margin-top:18px; max-width:480px;
+    opacity:0; animation:rise-in 0.7s ease forwards; animation-delay:0.2s;
+  }
+  .hero-actions{
+    margin-top:30px; display:flex; gap:14px; align-items:center; flex-wrap:wrap;
+    opacity:0; animation:rise-in 0.7s ease forwards; animation-delay:0.35s;
+  }
+  @keyframes rise-in{ from{ opacity:0; transform:translateY(10px); } to{ opacity:1; transform:translateY(0); } }
+  @media(prefers-reduced-motion:reduce){
+    .hero h1, .hero p.lede, .hero-actions{ animation:none; opacity:1; }
+    .hud-corner{ animation:none; opacity:0.75; }
+  }
+
+  .btn{
+    font-family:var(--mono); font-size:13.5px; font-weight:500; letter-spacing:0.02em;
+    padding:13px 22px; border-radius:var(--radius); border:1px solid var(--border-strong); background:none; color:var(--text);
+    transition:transform .15s ease, background .15s ease, border-color .15s ease, box-shadow .15s ease;
+  }
+  .btn-primary{ background:var(--cyan); color:#04201C; border-color:var(--cyan); }
+  .btn-primary:hover{ transform:translateY(-1px); box-shadow:0 0 18px rgba(92,235,219,0.45); }
+  .btn-primary:disabled{ opacity:0.55; cursor:default; transform:none; box-shadow:none; }
+  .btn-ghost:hover{ border-color:var(--cyan); color:var(--cyan); }
+  .hint-row{ margin-top:14px; font-family:var(--mono); font-size:12px; color:var(--text-faint); }
+
+  /* signal panel */
+  .signal-panel{ background:var(--panel); border:1px solid var(--border); border-radius:6px; padding:20px 22px 22px; }
+  .signal-head{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px; }
+  .signal-head .eyebrow{ margin-bottom:0; }
+  .signal-legend{ display:flex; gap:16px; font-family:var(--mono); font-size:11px; color:var(--text-dim); margin-top:14px; }
+  .signal-legend .dot{ width:7px; height:7px; border-radius:50%; display:inline-block; margin-right:6px; }
+  .signal-legend .dot.cyan{ background:var(--cyan); } .signal-legend .dot.amber{ background:var(--amber); }
+  canvas#scope-hero{ width:100%; height:190px; display:block; margin-top:6px; }
+
+  /* ---------- sequence (how it works) ---------- */
+  .sequence-section{ padding:36px 0 60px; border-top:1px solid var(--border); }
+  .section-head{ margin-bottom:34px; }
+  .section-head h2{ font-size:clamp(22px,3vw,30px); letter-spacing:-0.01em; margin-top:8px; }
+  .stages{ display:grid; grid-template-columns:repeat(3,1fr); gap:20px; }
+  @media(max-width:760px){ .stages{ grid-template-columns:1fr; } }
+  .stage{ background:var(--panel); border:1px solid var(--border); border-radius:6px; padding:20px; }
+  .stage .tag{ font-family:var(--mono); font-size:11px; color:var(--cyan); letter-spacing:0.06em; }
+  .stage h3{ font-size:17px; margin-top:10px; }
+  .stage p{ font-size:14px; color:var(--text-dim); margin-top:8px; }
+
+  /* ---------- tool ---------- */
+  .tool-section{ padding:50px 0 70px; border-top:1px solid var(--border); }
+  .form-card{ background:var(--panel); border:1px solid var(--border); border-radius:6px; padding:30px; }
+  .form-grid{ display:grid; grid-template-columns:1fr 1fr; gap:22px; }
+  @media(max-width:760px){ .form-grid{ grid-template-columns:1fr; } }
+  .field{ display:flex; flex-direction:column; }
+  .field label{ font-family:var(--mono); font-size:11.5px; letter-spacing:0.05em; text-transform:uppercase; color:var(--text-dim); margin-bottom:8px; }
+  .field textarea, .field input{
+    background:var(--panel-2); border:1px solid var(--border); border-radius:var(--radius);
+    padding:13px 14px; font-size:14.5px; color:var(--text); resize:vertical;
+  }
+  .field textarea::placeholder, .field input::placeholder{ color:var(--text-faint); }
+  .field textarea:focus, .field input:focus{ border-color:var(--cyan); }
+  .field textarea{ min-height:180px; line-height:1.5; font-family:var(--mono); font-size:13px; }
+  .field-context{ margin-top:18px; }
+  .error-text{ color:var(--coral); font-size:12.5px; margin-top:6px; font-family:var(--mono); display:none; }
+
+  /* resume dropzone */
+  .dropzone{
+    border:1.5px dashed var(--border-strong); border-radius:var(--radius); background:var(--panel-2);
+    padding:18px; margin-bottom:12px; transition:border-color .15s ease, background .15s ease, box-shadow .15s ease;
+  }
+  .dropzone.drag-over{ border-color:var(--cyan); background:var(--cyan-dim); box-shadow:0 0 18px rgba(92,235,219,0.22); }
+  .dropzone-inner{ display:flex; flex-direction:column; align-items:center; gap:5px; text-align:center; cursor:pointer; }
+  .dropzone-icon{ color:var(--cyan); margin-bottom:2px; }
+  .dropzone-text{ font-size:12.5px; color:var(--text-dim); }
+  .dz-link{ color:var(--cyan); text-decoration:underline; }
+  .dropzone-sub{ font-family:var(--mono); font-size:10px; color:var(--text-faint); letter-spacing:0.05em; margin-top:1px; }
+  .dropzone-file{ display:flex; align-items:center; gap:10px; font-family:var(--mono); font-size:12.5px; color:var(--text); }
+  .dropzone-file .file-icon{ color:var(--cyan); }
+  .dropzone-file .file-name{ flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .dropzone-file .file-size{ color:var(--text-faint); flex-shrink:0; }
+  .file-remove{
+    background:none; border:1px solid var(--border-strong); color:var(--text-dim); border-radius:2px;
+    width:22px; height:22px; display:flex; align-items:center; justify-content:center; font-size:12px; flex-shrink:0;
+  }
+  .file-remove:hover{ border-color:var(--coral); color:var(--coral); }
+  .dropzone-status{ font-family:var(--mono); font-size:11.5px; margin-top:10px; text-align:center; color:var(--text-dim); }
+  .dropzone input[type="file"]{ display:none; }
+
+  .form-actions{ margin-top:24px; display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
+  .privacy-note{ font-size:12px; color:var(--text-faint); max-width:380px; margin-top:18px; font-family:var(--mono); }
+
+  .scan-console{ display:none; margin-top:22px; }
+  .scan-console.active{ display:block; }
+  .scan-beam-track{ height:2px; background:var(--border); border-radius:2px; overflow:hidden; position:relative; margin-bottom:14px; }
+  .scan-beam-track::after{
+    content:''; position:absolute; top:0; left:-30%; width:30%; height:100%; background:linear-gradient(90deg, transparent, var(--cyan), transparent);
+    animation:beam-sweep 1.3s linear infinite;
+  }
+  @keyframes beam-sweep{ from{ left:-30%; } to{ left:100%; } }
+  .log-console{
+    font-family:var(--mono); font-size:12.5px; color:var(--text-dim); background:var(--panel-2);
+    border:1px solid var(--border); border-radius:var(--radius); padding:12px 14px; height:128px; overflow:hidden;
+  }
+  .log-line{ opacity:0; animation:rise-in 0.3s ease forwards; }
+  .log-line.ok{ color:var(--cyan); }
+
+  .api-error{
+    display:none; margin-top:20px; background:var(--coral-dim); border:1px solid var(--coral);
+    border-radius:var(--radius); padding:16px; font-size:13.5px; color:#FFD7D7;
+  }
+
+  /* ---------- results ---------- */
+  .results{ display:none; padding:10px 0 70px; }
+  .results.active{ display:block; }
+  .result-block{ margin-top:46px; }
+  .result-block .eyebrow{ margin-bottom:10px; }
+
+  .score-card{ display:grid; grid-template-columns:200px 1fr; gap:32px; align-items:center; background:var(--panel); border:1px solid var(--border); border-radius:6px; padding:28px; }
+  @media(max-width:600px){ .score-card{ grid-template-columns:1fr; justify-items:center; text-align:center; } }
+  .gauge-wrap{ position:relative; width:160px; height:160px; }
+  .gauge-num{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .gauge-num .num{ font-family:var(--display); font-size:32px; font-weight:700; }
+  .gauge-num .lbl{ font-family:var(--mono); font-size:9.5px; color:var(--text-dim); letter-spacing:0.06em; margin-top:2px; }
+  .score-note{ font-size:14.5px; color:var(--text-dim); }
+  .score-note strong{ color:var(--text); }
+
+  /* changes review */
+  .review-intro-row{ display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; margin-bottom:16px; }
+  .review-intro{ font-size:13.5px; color:var(--text-dim); font-family:var(--mono); max-width:520px; }
+  .bulk-toggle{ display:flex; gap:8px; align-items:center; white-space:nowrap; }
+  .text-link{ background:none; border:none; color:var(--cyan); font-family:var(--mono); font-size:11.5px; text-decoration:underline; padding:0; }
+  .text-link:hover{ color:var(--text); }
+  .bulk-toggle .sep{ color:var(--text-faint); font-family:var(--mono); font-size:11.5px; }
+
+  .changes-list{ display:flex; flex-direction:column; gap:1px; background:var(--border); border:1px solid var(--border); border-radius:6px; overflow:hidden; }
+  .change-review-item{ background:var(--panel); padding:18px 22px; transition:opacity .15s ease; }
+  .change-review-item.is-off{ opacity:0.48; }
+  .change-review-top{ display:flex; align-items:center; gap:14px; }
+  .change-review-title{ font-weight:600; font-size:14.5px; }
+  .change-review-reason{ font-size:13px; color:var(--text-dim); font-family:var(--mono); margin-top:8px; margin-left:48px; }
+  .change-review-reason::before{ content:'// '; color:var(--text-faint); }
+  .change-diff{ margin-top:10px; margin-left:48px; background:var(--panel-2); border:1px solid var(--border); border-radius:3px; padding:10px 12px; }
+  .diff-before{ color:var(--text-faint); text-decoration:line-through; font-family:var(--mono); font-size:12px; margin-bottom:4px; }
+  .diff-before::before{ content:'\2212 '; color:var(--coral); text-decoration:none; }
+  .diff-after{ color:var(--text); font-family:var(--mono); font-size:12px; }
+  .diff-after::before{ content:'+ '; color:var(--cyan); }
+
+  .toggle{ position:relative; display:inline-block; width:34px; height:18px; flex-shrink:0; }
+  .toggle input{ opacity:0; width:0; height:0; position:absolute; }
+  .toggle-track{ position:absolute; inset:0; background:var(--panel-2); border:1px solid var(--border-strong); border-radius:10px; transition:.15s; cursor:pointer; }
+  .toggle-thumb{ position:absolute; top:1px; left:1px; width:12px; height:12px; background:var(--text-dim); border-radius:50%; transition:.15s; }
+  .toggle input:checked + .toggle-track{ background:var(--cyan-dim); border-color:var(--cyan); }
+  .toggle input:checked + .toggle-track .toggle-thumb{ transform:translateX(16px); background:var(--cyan); box-shadow:0 0 6px var(--cyan); }
+
+  .apply-row{ margin-top:20px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  .apply-note{ font-family:var(--mono); font-size:12.5px; color:var(--text-dim); }
+
+  .resume-doc-card{ background:var(--panel); border:1px solid var(--border); border-radius:6px; overflow:hidden; }
+  .resume-doc-bar{ display:flex; justify-content:space-between; align-items:center; padding:14px 20px; border-bottom:1px solid var(--border); background:var(--panel-2); }
+  .resume-doc-bar .filename{ font-family:var(--mono); font-size:12px; color:var(--text-dim); }
+  .doc-actions{ display:flex; gap:10px; }
+  .icon-btn{
+    font-family:var(--mono); font-size:11.5px; background:none; border:1px solid var(--border-strong); border-radius:2px;
+    padding:6px 11px; color:var(--text); display:flex; align-items:center; gap:6px;
+  }
+  .icon-btn:hover{ border-color:var(--cyan); color:var(--cyan); }
+  .icon-btn:disabled{ opacity:0.4; cursor:default; }
+  .icon-btn:disabled:hover{ border-color:var(--border-strong); color:var(--text); }
+  .resume-doc{ padding:36px clamp(20px,5vw,56px); font-size:15px; color:var(--text); }
+  .resume-doc h2{ font-size:19px; margin-top:0; border-bottom:2px solid var(--cyan); padding-bottom:8px; margin-bottom:14px; }
+  .resume-doc h3{ font-size:14px; text-transform:uppercase; letter-spacing:0.05em; color:var(--cyan); font-family:var(--mono); margin-top:26px; margin-bottom:10px; }
+  .resume-doc h4{ font-size:14.5px; margin-top:16px; margin-bottom:4px; }
+  .resume-doc p{ margin-bottom:10px; line-height:1.6; color:var(--text-dim); }
+  .resume-doc ul{ margin:0 0 14px; padding-left:20px; }
+  .resume-doc li{ margin-bottom:7px; line-height:1.55; color:var(--text-dim); }
+  .resume-placeholder{ color:var(--text-faint); font-family:var(--mono); font-size:13.5px; padding:24px 10px; text-align:center; }
+
+  .missing-card{ background:var(--coral-dim); border:1px solid rgba(255,107,107,0.4); border-radius:6px; padding:24px; }
+  .missing-card p.intro{ font-size:13.5px; color:#FFD7D7; margin-bottom:14px; font-family:var(--mono); }
+  .skill-chips{ display:flex; flex-wrap:wrap; gap:10px; }
+  .skill-chip{ font-family:var(--mono); font-size:12px; background:var(--panel); border:1px solid var(--coral); color:#FFB8B8; padding:6px 12px; border-radius:2px; }
+  .no-missing{ background:var(--cyan-dim); border:1px solid rgba(92,235,219,0.4); color:#CFFFF8; border-radius:6px; padding:20px 24px; font-size:14px; font-family:var(--mono); }
+
+  .results-actions{ margin-top:40px; display:flex; gap:14px; flex-wrap:wrap; }
+
+  footer{ border-top:1px solid var(--border); padding:30px 0 50px; }
+  footer .wrap{ display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap; }
+  footer p{ font-size:12px; color:var(--text-faint); max-width:540px; line-height:1.6; }
+  footer .fmark{ font-family:var(--mono); font-size:11.5px; color:var(--text-faint); }
+</style>
+
+<div class="app-shell">
+
+  <div class="status-bar">
+    <div class="wrap">
+      <div class="brand">Red<span>line</span></div>
+      <div class="status-right">
+        <span><span class="status-dot"></span>SYSTEM ONLINE</span>
+        <span id="auth-area">
+          <button class="text-link" id="auth-open-btn" type="button">Sign in</button>
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="auth-overlay" id="auth-overlay">
+    <div class="auth-modal hud-panel">
+      <button class="auth-close" id="auth-close-btn" type="button" aria-label="Close">✕</button>
+      <div class="eyebrow" id="auth-modal-eyebrow">Sign in</div>
+      <h3 id="auth-modal-title">Welcome back</h3>
+      <p class="auth-sub" id="auth-sub">Signing in just lets you see your own scan history later — Redline still works fine without one.</p>
+      <div class="field" id="auth-email-field">
+        <label for="auth-email">email</label>
+        <input id="auth-email" type="email" autocomplete="email" placeholder="you@example.com">
+      </div>
+      <div class="field" id="auth-password-field" style="margin-top:14px;">
+        <label for="auth-password" id="auth-password-label">password</label>
+        <input id="auth-password" type="password" autocomplete="current-password" placeholder="••••••••">
+      </div>
+      <button class="text-link auth-forgot" id="auth-forgot-btn" type="button">Forgot password?</button>
+      <div class="error-text" id="auth-error" style="margin-top:10px;"></div>
+      <div class="auth-actions">
+        <button class="btn btn-primary" id="auth-submit-btn" type="button">Sign in</button>
+        <button class="btn btn-ghost" id="auth-continue-btn" type="button">Continue without an account</button>
+      </div>
+      <div class="auth-toggle" id="auth-toggle-row">
+        <span id="auth-toggle-text">Don't have an account?</span>
+        <button class="text-link" id="auth-toggle-btn" type="button">Sign up</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="dashboard-section" id="dashboard-section" style="display:none;">
+    <div class="wrap">
+      <div class="dashboard-card hud-panel">
+        <div class="eyebrow">Welcome back</div>
+        <h2 id="dash-welcome">Welcome back.</h2>
+        <div class="dash-grid">
+          <div class="dash-stat">
+            <div class="dash-stat-num" id="dash-email">—</div>
+            <div class="dash-stat-lbl">ACCOUNT</div>
+          </div>
+          <div class="dash-stat">
+            <div class="dash-stat-num" id="dash-since">—</div>
+            <div class="dash-stat-lbl">MEMBER SINCE</div>
+          </div>
+          <div class="dash-stat">
+            <div class="dash-stat-num" id="dash-scans">—</div>
+            <div class="dash-stat-lbl">SCANS RUN</div>
+          </div>
+          <div class="dash-stat">
+            <div class="dash-stat-num" id="dash-applies">—</div>
+            <div class="dash-stat-lbl">RESUMES TAILORED</div>
+          </div>
+        </div>
+        <button class="btn btn-primary" id="dash-cta-btn" type="button">Run a new scan ↓</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <div class="eyebrow">Resume markup, not a rewrite from scratch</div>
+        <h1>Make every line of your resume <em>answer</em> the job posting.</h1>
+        <p class="lede">Paste or drop your resume and the listing you're applying to. Redline scores your match, proposes edits, and asks before changing anything — you approve what goes in, line by line.</p>
+        <div class="hero-actions">
+          <button class="btn btn-primary" id="cta-start">Run a scan ↓</button>
+          <button class="btn btn-ghost" id="cta-how">See how it works</button>
+        </div>
+        <div class="hint-row">~30 SEC PER SCAN · WE LOG USAGE, NOT RESUME CONTENT</div>
+      </div>
+
+      <div class="signal-panel hud-panel">
+        <div class="signal-head">
+          <div class="eyebrow">Live signal comparison</div>
+        </div>
+        <canvas id="scope-hero"></canvas>
+        <div class="signal-legend">
+          <span><span class="dot cyan"></span>Your resume</span>
+          <span><span class="dot amber"></span>Target posting</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sequence-section" id="how-it-works">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="eyebrow">The process</div>
+        <h2>Four stages, your approval required.</h2>
+      </div>
+      <div class="stages">
+        <div class="stage hud-panel">
+          <div class="tag">STAGE_01 / INPUT</div>
+          <h3>Drop or paste your resume</h3>
+          <p>Drag in a PDF, DOCX, or TXT — or paste the text directly. Don't tidy it up first.</p>
+        </div>
+        <div class="stage hud-panel">
+          <div class="tag">STAGE_02 / TARGET</div>
+          <h3>Paste the job posting</h3>
+          <p>The exact listing you're applying to, including the "preferred" and "nice to have" lines.</p>
+        </div>
+        <div class="stage hud-panel">
+          <div class="tag">STAGE_03 / REVIEW</div>
+          <h3>Approve each edit</h3>
+          <p>Redline proposes specific changes with reasons. Nothing is rewritten until you say yes.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tool-section" id="tool">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="eyebrow">The console</div>
+        <h2>Paste or drop both documents below.</h2>
+      </div>
+
+      <form class="form-card hud-panel" id="tailor-form">
+        <div class="form-grid">
+          <div class="field">
+            <label for="resume-input">input.resume</label>
+
+            <div class="dropzone" id="resume-dropzone">
+              <input type="file" id="resume-file-input" accept=".pdf,.docx,.txt,.md">
+              <div class="dropzone-inner" id="dropzone-inner">
+                <svg class="dropzone-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 3v11"/><path d="M8 10l4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+                </svg>
+                <div class="dropzone-text">Drag &amp; drop your resume, or <span class="dz-link">click to browse</span></div>
+                <div class="dropzone-sub">PDF · DOCX · TXT</div>
+              </div>
+              <div class="dropzone-file" id="dropzone-file" style="display:none;">
+                <span class="file-icon">[FILE]</span>
+                <span class="file-name" id="file-name"></span>
+                <span class="file-size" id="file-size"></span>
+                <button type="button" class="file-remove" id="file-remove-btn" title="Remove file">✕</button>
+              </div>
+              <div class="dropzone-status" id="dropzone-status" style="display:none;"></div>
+            </div>
+
+            <textarea id="resume-input" placeholder="...or paste your current resume text here." required></textarea>
+            <div class="error-text" id="resume-error">Paste or drop your resume before continuing.</div>
+          </div>
+          <div class="field">
+            <label for="jd-input">input.target_posting</label>
+            <textarea id="jd-input" placeholder="Paste the full job posting you're applying to." required style="min-height:266px;"></textarea>
+            <div class="error-text" id="jd-error">Paste the job description before continuing.</div>
+          </div>
+        </div>
+        <div class="field field-context">
+          <label for="context-input">context (optional)</label>
+          <input id="context-input" type="text" placeholder="e.g. company name, things to emphasize, concerns you want addressed">
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" id="submit-btn">Run scan</button>
+        </div>
+
+        <div class="scan-console" id="scan-console">
+          <div class="scan-beam-track"></div>
+          <div class="log-console" id="log-console"></div>
+        </div>
+
+        <div class="privacy-note">YOUR RESUME AND THE JOB POSTING ARE SENT TO OUR SERVER, WHICH CALLS CLAUDE TO GENERATE THIS ANALYSIS. WE LOG THAT A SCAN HAPPENED (AND YOUR ACCOUNT, IF SIGNED IN) BUT NOT THE CONTENT ITSELF. FILES ARE PARSED ENTIRELY IN YOUR BROWSER BEFORE THAT.</div>
+        <div class="api-error" id="api-error"></div>
+      </form>
+    </div>
+  </section>
+
+  <section class="results" id="results">
+    <div class="wrap">
+
+      <div class="result-block">
+        <div class="eyebrow">Scan result // match score</div>
+        <div class="score-card hud-panel">
+          <div class="gauge-wrap">
+            <svg viewBox="0 0 160 160" width="160" height="160">
+              <g id="gauge-ticks"></g>
+              <circle cx="80" cy="80" r="68" fill="none" stroke="var(--border)" stroke-width="12"/>
+              <circle id="gauge-fg" cx="80" cy="80" r="68" fill="none" stroke="var(--cyan)" stroke-width="12"
+                      stroke-linecap="round" transform="rotate(-90 80 80)" stroke-dasharray="427" stroke-dashoffset="427"/>
+            </svg>
+            <div class="gauge-num">
+              <div class="num" id="score-num">0%</div>
+              <div class="lbl">ORIGINAL MATCH</div>
+            </div>
+          </div>
+          <p class="score-note" id="score-note"></p>
+        </div>
+      </div>
+
+      <div class="result-block">
+        <div class="eyebrow">Review // proposed changes</div>
+        <div class="review-intro-row">
+          <p class="review-intro">Redline won't rewrite anything without your okay. Toggle off whatever you don't want — only approved edits make it into your final resume.</p>
+          <div class="bulk-toggle">
+            <button type="button" class="text-link" id="approve-all-btn">Approve all</button>
+            <span class="sep">/</span>
+            <button type="button" class="text-link" id="reject-all-btn">Reject all</button>
+          </div>
+        </div>
+        <div class="changes-list" id="changes-list"></div>
+        <div class="apply-row">
+          <button class="btn btn-primary" id="apply-btn" type="button">Apply approved changes</button>
+          <span class="apply-note" id="apply-note"></span>
+        </div>
+        <div class="scan-console" id="apply-scan-console">
+          <div class="scan-beam-track"></div>
+          <div class="log-console" id="apply-log-console"></div>
+        </div>
+        <div class="api-error" id="apply-error"></div>
+      </div>
+
+      <div class="result-block">
+        <div class="eyebrow">Output // tailored resume</div>
+        <div class="resume-doc-card hud-panel">
+          <div class="resume-doc-bar">
+            <span class="filename">output.tailored_resume.md</span>
+            <div class="doc-actions">
+              <button class="icon-btn" id="copy-btn" type="button" disabled>Copy</button>
+              <button class="icon-btn" id="download-btn" type="button" disabled>Download</button>
+            </div>
+          </div>
+          <div class="resume-doc" id="resume-output">
+            <div class="resume-placeholder" id="resume-placeholder">Approve changes above, then click "Apply approved changes" to generate your final tailored resume.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="result-block">
+        <div class="eyebrow">Flagged // address in your cover letter</div>
+        <div id="missing-output"></div>
+      </div>
+
+      <div class="results-actions">
+        <button class="btn btn-ghost" id="edit-again-btn" type="button">Edit and start a new scan</button>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">
+      <p>Redline never invents experience, skills, or qualifications, and never rewrites your resume without asking first. Every proposed edit is shown with its reasoning before it's applied — anything the posting wants that you don't have shows up as a flag for your cover letter, not in the resume.</p>
+      <div class="fmark">REDLINE / RESUME TAILORING CONSOLE</div>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- HUD corner injection (re-runnable for dynamically added panels) ---------- */
+  function injectCorners(root){
+    (root || document).querySelectorAll('.hud-panel').forEach(function(panel){
+      if(panel.dataset.cornered) return;
+      panel.dataset.cornered = '1';
+      ['tl','tr','bl','br'].forEach(function(pos){
+        const c = document.createElement('span');
+        c.className = 'hud-corner ' + pos;
+        panel.appendChild(c);
+      });
+    });
+  }
+  injectCorners();
+
+  /* ---------- gauge tick marks ---------- */
+  const ticksGroup = document.getElementById('gauge-ticks');
+  for(let i=0;i<12;i++){
+    const angle = (i*30) * Math.PI/180;
+    const r1 = 56, r2 = 62, cx=80, cy=80;
+    const x1 = cx + r1*Math.cos(angle), y1 = cy + r1*Math.sin(angle);
+    const x2 = cx + r2*Math.cos(angle), y2 = cy + r2*Math.sin(angle);
+    const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1', x1); line.setAttribute('y1', y1);
+    line.setAttribute('x2', x2); line.setAttribute('y2', y2);
+    line.setAttribute('stroke', 'rgba(140,160,220,0.25)');
+    line.setAttribute('stroke-width', '1.5');
+    ticksGroup.appendChild(line);
+  }
+
+  /* ---------- oscilloscope (hero ambient signal comparison) ---------- */
+  function setupOscilloscope(canvas, getProgress){
+    const ctx = canvas.getContext('2d');
+    function resize(){
+      canvas.width = canvas.clientWidth;
+      canvas.height = canvas.clientHeight;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    function drawFrame(t, progress){
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0,0,w,h);
+      const midY = h/2;
+      ctx.strokeStyle = 'rgba(140,160,220,0.15)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0,midY); ctx.lineTo(w,midY); ctx.stroke();
+
+      const freqA = 0.05;
+      const driftAmp = 0.022;
+      const freqB = freqA + driftAmp * (1 - progress);
+      const ampA = h*0.24, ampB = h*0.24;
+      const lockAmount = 1 - Math.min(1, Math.abs(freqB-freqA)/driftAmp);
+
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#5CEBDB';
+      ctx.beginPath();
+      for(let x=0;x<=w;x+=3){
+        const y = midY + ampA*Math.sin(x*freqA + t*0.05);
+        if(x===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = '#FFB454';
+      ctx.beginPath();
+      for(let x=0;x<=w;x+=3){
+        const y = midY + ampB*Math.sin(x*freqB + t*0.05 + 0.4);
+        if(x===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+      }
+      ctx.stroke();
+
+      if(lockAmount > 0.82){
+        ctx.save();
+        ctx.shadowColor = '#5CEBDB';
+        ctx.shadowBlur = 14;
+        ctx.strokeStyle = 'rgba(92,235,219,' + lockAmount.toFixed(2) + ')';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for(let x=0;x<=w;x+=3){
+          const y = midY + ampA*Math.sin(x*freqA + t*0.05);
+          if(x===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    if(prefersReducedMotion){
+      drawFrame(0, 1);
+      return;
+    }
+    let t = 0;
+    function loop(){
+      drawFrame(t, getProgress());
+      t += 16;
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  setupOscilloscope(document.getElementById('scope-hero'), function(){
+    return 0.5 + 0.5*Math.sin(Date.now()*0.00035);
+  });
+
+  /* ---------- nav buttons ---------- */
+  const toolSection = document.getElementById('tool');
+  document.getElementById('cta-start').addEventListener('click', function(){
+    toolSection.scrollIntoView({ behavior:'smooth' });
+    document.getElementById('resume-input').focus();
+  });
+  document.getElementById('cta-how').addEventListener('click', function(){
+    document.getElementById('how-it-works').scrollIntoView({ behavior:'smooth' });
+  });
+  document.getElementById('edit-again-btn').addEventListener('click', function(){
+    toolSection.scrollIntoView({ behavior:'smooth' });
+  });
+
+  /* ---------- prevent stray drops from navigating the page away ---------- */
+  window.addEventListener('dragover', function(e){ e.preventDefault(); });
+  window.addEventListener('drop', function(e){ e.preventDefault(); });
+
+  /* ---------- lazy-loaded file parsers ---------- */
+  function loadScript(src){
+    return new Promise(function(resolve, reject){
+      const s = document.createElement('script');
+      s.src = src;
+      s.onload = function(){ resolve(); };
+      s.onerror = function(){ reject(new Error('Failed to load a required library. Check your connection and try again.')); };
+      document.head.appendChild(s);
+    });
+  }
+  let mammothLoading = null;
+  function ensureMammoth(){
+    if(window.mammoth) return Promise.resolve();
+    if(!mammothLoading){
+      mammothLoading = loadScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js');
+    }
+    return mammothLoading;
+  }
+  let pdfjsLoading = null;
+  function ensurePdfJs(){
+    if(window.pdfjsLib) return Promise.resolve();
+    if(!pdfjsLoading){
+      pdfjsLoading = loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js').then(function(){
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      });
+    }
+    return pdfjsLoading;
+  }
+
+  function formatBytes(bytes){
+    if(bytes < 1024) return bytes + ' B';
+    if(bytes < 1024*1024) return (bytes/1024).toFixed(1) + ' KB';
+    return (bytes/1024/1024).toFixed(1) + ' MB';
+  }
+
+  /* ---------- resume dropzone ---------- */
+  const resumeInput = document.getElementById('resume-input');
+  const resumeError = document.getElementById('resume-error');
+  const dropzone = document.getElementById('resume-dropzone');
+  const fileInput = document.getElementById('resume-file-input');
+  const dropzoneInner = document.getElementById('dropzone-inner');
+  const dropzoneFile = document.getElementById('dropzone-file');
+  const dropzoneStatus = document.getElementById('dropzone-status');
+  const fileNameEl = document.getElementById('file-name');
+  const fileSizeEl = document.getElementById('file-size');
+  const fileRemoveBtn = document.getElementById('file-remove-btn');
+
+  function showDzStatus(msg, isError){
+    dropzoneStatus.textContent = msg;
+    dropzoneStatus.style.display = 'block';
+    dropzoneStatus.style.color = isError ? 'var(--coral)' : 'var(--text-dim)';
+  }
+
+  async function handleResumeFile(file){
+    const name = file.name || 'resume';
+    const ext = name.split('.').pop().toLowerCase();
+    dropzoneStatus.style.display = 'none';
+    showDzStatus('Reading ' + name + '…', false);
+
+    try {
+      let text = '';
+      if(ext === 'txt' || ext === 'md'){
+        text = await file.text();
+      } else if(ext === 'docx'){
+        await ensureMammoth();
+        const buf = await file.arrayBuffer();
+        const result = await window.mammoth.extractRawText({ arrayBuffer: buf });
+        text = result.value;
+      } else if(ext === 'pdf'){
+        await ensurePdfJs();
+        const buf = await file.arrayBuffer();
+        const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+        const pageTexts = [];
+        for(let i=1; i<=pdf.numPages; i++){
+          const page = await pdf.getPage(i);
+          const content = await page.getTextContent();
+          pageTexts.push(content.items.map(function(it){ return it.str; }).join(' '));
+        }
+        text = pageTexts.join('\n\n');
+      } else if(ext === 'doc'){
+        throw new Error('Old .doc format isn\'t supported — save as .docx or PDF, or paste the text below.');
+      } else {
+        throw new Error('Unsupported file type. Use PDF, DOCX, TXT, or MD.');
+      }
+
+      text = (text || '').trim();
+      if(!text){
+        throw new Error('Couldn\'t find text in that file — it may be a scanned image. Try pasting the text instead.');
+      }
+
+      resumeInput.value = text;
+      resumeError.style.display = 'none';
+      fileNameEl.textContent = name;
+      fileSizeEl.textContent = formatBytes(file.size);
+      dropzoneInner.style.display = 'none';
+      dropzoneFile.style.display = 'flex';
+      dropzoneStatus.style.display = 'none';
+    } catch(err){
+      showDzStatus(err.message || 'Could not read that file.', true);
+    }
+  }
+
+  ['dragenter','dragover'].forEach(function(evt){
+    dropzone.addEventListener(evt, function(e){
+      e.preventDefault(); e.stopPropagation();
+      dropzone.classList.add('drag-over');
+    });
+  });
+  ['dragleave','drop'].forEach(function(evt){
+    dropzone.addEventListener(evt, function(e){
+      e.preventDefault(); e.stopPropagation();
+      dropzone.classList.remove('drag-over');
+    });
+  });
+  dropzone.addEventListener('drop', function(e){
+    const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if(file) handleResumeFile(file);
+  });
+  dropzoneInner.addEventListener('click', function(){ fileInput.click(); });
+  fileInput.addEventListener('change', function(){
+    if(fileInput.files && fileInput.files[0]) handleResumeFile(fileInput.files[0]);
+  });
+  fileRemoveBtn.addEventListener('click', function(e){
+    e.stopPropagation();
+    fileInput.value = '';
+    dropzoneFile.style.display = 'none';
+    dropzoneInner.style.display = 'flex';
+    dropzoneStatus.style.display = 'none';
+  });
+
+  /* ---------- shared helpers ---------- */
+  function escapeHtml(s){
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+  function inlineFormat(s){
+    return s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  }
+  function renderResumeMarkdown(md){
+    const lines = md.replace(/\r\n/g,'\n').split('\n');
+    let html = '';
+    let inList = false;
+    for(let raw of lines){
+      const line = raw.trim();
+      if(line === ''){ if(inList){ html += '</ul>'; inList=false; } continue; }
+      if(line.startsWith('### ')){ if(inList){ html+='</ul>'; inList=false; } html += '<h4>' + inlineFormat(escapeHtml(line.slice(4))) + '</h4>'; continue; }
+      if(line.startsWith('## ')){ if(inList){ html+='</ul>'; inList=false; } html += '<h3>' + inlineFormat(escapeHtml(line.slice(3))) + '</h3>'; continue; }
+      if(line.startsWith('# ')){ if(inList){ html+='</ul>'; inList=false; } html += '<h2>' + inlineFormat(escapeHtml(line.slice(2))) + '</h2>'; continue; }
+      if(line.startsWith('- ') || line.startsWith('* ')){ if(!inList){ html+='<ul>'; inList=true; } html += '<li>' + inlineFormat(escapeHtml(line.slice(2))) + '</li>'; continue; }
+      if(inList){ html += '</ul>'; inList=false; }
+      html += '<p>' + inlineFormat(escapeHtml(line)) + '</p>';
+    }
+    if(inList) html += '</ul>';
+    return html;
+  }
+
+  function createScanLogger(consoleEl){
+    const lines = [
+      'Parsing resume structure...',
+      'Extracting requirement vector from posting...',
+      'Cross-referencing keywords...',
+      'Scoring ATS alignment...',
+      'Drafting proposed edits...',
+      'Compiling redline...'
+    ];
+    let timer = null;
+    return {
+      start: function(){
+        consoleEl.innerHTML = '';
+        let idx = 0;
+        function pushLine(){
+          const line = document.createElement('div');
+          line.className = 'log-line';
+          line.textContent = '> ' + lines[idx % lines.length];
+          consoleEl.appendChild(line);
+          while(consoleEl.children.length > 6){ consoleEl.removeChild(consoleEl.firstChild); }
+          consoleEl.scrollTop = consoleEl.scrollHeight;
+          idx++;
+        }
+        pushLine();
+        timer = setInterval(pushLine, 850);
+      },
+      stop: function(success){
+        clearInterval(timer);
+        const line = document.createElement('div');
+        line.className = 'log-line ok';
+        line.textContent = success ? '> Done.' : '> Failed.';
+        consoleEl.appendChild(line);
+        consoleEl.scrollTop = consoleEl.scrollHeight;
+      }
+    };
+  }
+
+  /* ---------- Supabase config ---------- */
+  // These two values are PUBLIC and safe to ship in frontend code — Supabase
+  // is designed this way (similar to a Stripe publishable key). Your actual
+  // secrets (ANTHROPIC_API_KEY, SUPABASE_SERVICE_ROLE_KEY) only ever live as
+  // server-side environment variables in /api — never put those here.
+  const SUPABASE_URL = 'https://kijxmdjxjmjgrlisjfnc.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_2PCS5sk9AfgttznHYK51Hw_QrOwI3vf';
+
+  let sb = null;
+  if(window.supabase && SUPABASE_URL.indexOf('YOUR-PROJECT-REF') === -1){
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  }
+
+  /* ---------- anonymous visitor id (for usage logging when signed out) ---------- */
+  function getAnonId(){
+    try {
+      let id = localStorage.getItem('redline_anon_id');
+      if(!id){
+        id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('anon-' + Date.now() + '-' + Math.random().toString(16).slice(2));
+        localStorage.setItem('redline_anon_id', id);
+      }
+      return id;
+    } catch(e){
+      return 'anon-no-storage';
+    }
+  }
+  const anonId = getAnonId();
+
+  /* ---------- auth UI ---------- */
+  const authOverlay = document.getElementById('auth-overlay');
+  const authOpenBtn = document.getElementById('auth-open-btn');
+  const authCloseBtn = document.getElementById('auth-close-btn');
+  const authContinueBtn = document.getElementById('auth-continue-btn');
+  const authToggleBtn = document.getElementById('auth-toggle-btn');
+  const authToggleRow = document.getElementById('auth-toggle-row');
+  const authSubmitBtn = document.getElementById('auth-submit-btn');
+  const authEmailInput = document.getElementById('auth-email');
+  const authEmailField = document.getElementById('auth-email-field');
+  const authPasswordInput = document.getElementById('auth-password');
+  const authPasswordField = document.getElementById('auth-password-field');
+  const authPasswordLabel = document.getElementById('auth-password-label');
+  const authForgotBtn = document.getElementById('auth-forgot-btn');
+  const authSub = document.getElementById('auth-sub');
+  const authError = document.getElementById('auth-error');
+  const authArea = document.getElementById('auth-area');
+  const dashboardSection = document.getElementById('dashboard-section');
+  let authMode = 'signin'; // signin | signup | reset-request | reset-confirm
+  let currentSession = null;
+
+  function openAuth(){ authError.style.display='none'; authOverlay.classList.add('active'); }
+  function closeAuth(){ authOverlay.classList.remove('active'); }
+
+  function setAuthMode(mode){
+    authMode = mode;
+    authError.style.display = 'none';
+    authEmailField.style.display = (mode === 'reset-confirm') ? 'none' : 'flex';
+    authPasswordField.style.display = (mode === 'reset-request') ? 'none' : 'flex';
+    authForgotBtn.style.display = (mode === 'signin') ? 'block' : 'none';
+    authToggleRow.style.display = (mode === 'signin' || mode === 'signup') ? 'block' : 'none';
+    authPasswordLabel.textContent = (mode === 'reset-confirm') ? 'new password' : 'password';
+    authPasswordInput.value = '';
+
+    if(mode === 'signup'){
+      document.getElementById('auth-modal-eyebrow').textContent = 'Create account';
+      document.getElementById('auth-modal-title').textContent = 'Create your account';
+      authSub.textContent = "Signing up lets you see your own scan history later — Redline still works fine without one.";
+      authSubmitBtn.textContent = 'Sign up';
+      document.getElementById('auth-toggle-text').textContent = 'Already have an account?';
+      authToggleBtn.textContent = 'Sign in';
+    } else if(mode === 'reset-request'){
+      document.getElementById('auth-modal-eyebrow').textContent = 'Reset password';
+      document.getElementById('auth-modal-title').textContent = 'Reset your password';
+      authSub.textContent = "Enter your account email and we'll send you a link to set a new password.";
+      authSubmitBtn.textContent = 'Send reset link';
+    } else if(mode === 'reset-confirm'){
+      document.getElementById('auth-modal-eyebrow').textContent = 'Reset password';
+      document.getElementById('auth-modal-title').textContent = 'Choose a new password';
+      authSub.textContent = "You're verified — set a new password for your account.";
+      authSubmitBtn.textContent = 'Update password';
+    } else {
+      document.getElementById('auth-modal-eyebrow').textContent = 'Sign in';
+      document.getElementById('auth-modal-title').textContent = 'Welcome back';
+      authSub.textContent = "Signing in just lets you see your own scan history later — Redline still works fine without one.";
+      authSubmitBtn.textContent = 'Sign in';
+      document.getElementById('auth-toggle-text').textContent = "Don't have an account?";
+      authToggleBtn.textContent = 'Sign up';
+    }
+  }
+
+  function renderAuthArea(){
+    if(currentSession && currentSession.user){
+      authArea.innerHTML =
+        '<span id="auth-user-email">' + escapeHtml(currentSession.user.email || 'Signed in') + '</span>' +
+        '<button class="text-link" id="auth-signout-btn" type="button">Sign out</button>';
+      document.getElementById('auth-signout-btn').addEventListener('click', async function(){
+        if(sb) await sb.auth.signOut();
+        currentSession = null;
+        renderAuthArea();
+        renderDashboard();
+      });
+    } else {
+      authArea.innerHTML = '<button class="text-link" id="auth-open-btn" type="button">Sign in</button>';
+      document.getElementById('auth-open-btn').addEventListener('click', openAuth);
+    }
+  }
+
+  async function renderDashboard(){
+    if(!currentSession || !currentSession.user){
+      dashboardSection.style.display = 'none';
+      return;
+    }
+    const user = currentSession.user;
+    document.getElementById('dash-welcome').textContent = 'Welcome back.';
+    document.getElementById('dash-email').textContent = user.email || '—';
+    document.getElementById('dash-email').title = user.email || '';
+    document.getElementById('dash-since').textContent = user.created_at
+      ? new Date(user.created_at).toLocaleDateString(undefined, { year:'numeric', month:'short', day:'numeric' })
+      : '—';
+    dashboardSection.style.display = 'block';
+    injectCorners(dashboardSection);
+
+    if(sb){
+      try {
+        const [scansRes, appliesRes] = await Promise.all([
+          sb.from('events').select('id', { count:'exact', head:true }).eq('type','analyze'),
+          sb.from('events').select('id', { count:'exact', head:true }).eq('type','apply')
+        ]);
+        document.getElementById('dash-scans').textContent = (scansRes.count != null) ? String(scansRes.count) : '—';
+        document.getElementById('dash-applies').textContent = (appliesRes.count != null) ? String(appliesRes.count) : '—';
+      } catch(e){
+        document.getElementById('dash-scans').textContent = '—';
+        document.getElementById('dash-applies').textContent = '—';
+      }
+    }
+  }
+
+  if(authOpenBtn) authOpenBtn.addEventListener('click', openAuth);
+  authCloseBtn.addEventListener('click', closeAuth);
+  authContinueBtn.addEventListener('click', closeAuth);
+  authOverlay.addEventListener('click', function(e){ if(e.target === authOverlay) closeAuth(); });
+  authToggleBtn.addEventListener('click', function(){ setAuthMode(authMode === 'signin' ? 'signup' : 'signin'); });
+  authForgotBtn.addEventListener('click', function(){ setAuthMode('reset-request'); });
+  document.getElementById('dash-cta-btn').addEventListener('click', function(){
+    document.getElementById('tool').scrollIntoView({ behavior:'smooth' });
+  });
+
+  authSubmitBtn.addEventListener('click', async function(){
+    if(!sb){
+      authError.textContent = 'Accounts are not connected yet — add your Supabase URL and anon key in index.html.';
+      authError.style.display = 'block';
+      return;
+    }
+    const email = authEmailInput.value.trim();
+    const password = authPasswordInput.value;
+
+    if(authMode === 'reset-request'){
+      if(!email){ authError.textContent = 'Enter your account email.'; authError.style.display='block'; return; }
+      authSubmitBtn.disabled = true;
+      try {
+        const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+        if(error) throw error;
+        authError.style.color = 'var(--cyan)';
+        authError.textContent = "Check your email for a reset link.";
+        authError.style.display = 'block';
+      } catch(err){
+        authError.style.color = 'var(--coral)';
+        authError.textContent = err.message || 'Something went wrong.';
+        authError.style.display = 'block';
+      } finally {
+        authSubmitBtn.disabled = false;
+      }
+      return;
+    }
+
+    if(authMode === 'reset-confirm'){
+      if(!password || password.length < 6){ authError.textContent = 'Choose a password with at least 6 characters.'; authError.style.display='block'; return; }
+      authSubmitBtn.disabled = true;
+      try {
+        const { error } = await sb.auth.updateUser({ password: password });
+        if(error) throw error;
+        const { data } = await sb.auth.getSession();
+        currentSession = data.session;
+        renderAuthArea();
+        renderDashboard();
+        closeAuth();
+      } catch(err){
+        authError.style.color = 'var(--coral)';
+        authError.textContent = err.message || 'Something went wrong.';
+        authError.style.display = 'block';
+      } finally {
+        authSubmitBtn.disabled = false;
+      }
+      return;
+    }
+
+    if(!email || !password){
+      authError.textContent = 'Enter an email and password.';
+      authError.style.display = 'block';
+      return;
+    }
+    authSubmitBtn.disabled = true;
+    authError.style.display = 'none';
+    try {
+      let data, error;
+      if(authMode === 'signup'){
+        ({ data, error } = await sb.auth.signUp({ email: email, password: password, options: { emailRedirectTo: window.location.origin } }));
+      } else {
+        ({ data, error } = await sb.auth.signInWithPassword({ email: email, password: password }));
+      }
+      if(error) throw error;
+      if(authMode === 'signup' && !data.session){
+        authError.style.display = 'block';
+        authError.style.color = 'var(--cyan)';
+        authError.textContent = 'Almost there — check your email to confirm your account, then sign in.';
+        setAuthMode('signin');
+      } else {
+        currentSession = data.session;
+        renderAuthArea();
+        renderDashboard();
+        closeAuth();
+      }
+    } catch(err){
+      authError.style.color = 'var(--coral)';
+      authError.textContent = err.message || 'Something went wrong.';
+      authError.style.display = 'block';
+    } finally {
+      authSubmitBtn.disabled = false;
+    }
+  });
+
+  async function initAuth(){
+    if(!sb) return;
+    const { data } = await sb.auth.getSession();
+    currentSession = data.session;
+    renderAuthArea();
+    renderDashboard();
+    sb.auth.onAuthStateChange(function(event, session){
+      currentSession = session;
+      renderAuthArea();
+      renderDashboard();
+      if(event === 'PASSWORD_RECOVERY'){
+        setAuthMode('reset-confirm');
+        openAuth();
+      }
+    });
+  }
+  initAuth();
+
+  /* ---------- backend calls (the actual Claude API key lives server-side) ---------- */
+  async function callBackend(endpoint, payload){
+    const headers = { 'Content-Type': 'application/json' };
+    if(currentSession && currentSession.access_token){
+      headers['Authorization'] = 'Bearer ' + currentSession.access_token;
+    }
+    payload.anonId = anonId;
+
+    let response;
+    try {
+      response = await fetch('/api/' + endpoint, {
+        method: 'POST',
+        headers: headers,
+        body: JSON.stringify(payload)
+      });
+    } catch(networkErr){
+      throw new Error("Couldn't reach the server. Check your connection and try again.");
+    }
+
+    let data = null;
+    try { data = await response.json(); } catch(e){ /* ignore */ }
+
+    if(!response.ok){
+      throw new Error((data && data.error) ? data.error : ('Request failed with status ' + response.status));
+    }
+    return data;
+  }
+
+  /* ---------- phase 1: analyze ---------- */
+  const form = document.getElementById('tailor-form');
+  const jdInput = document.getElementById('jd-input');
+  const contextInput = document.getElementById('context-input');
+  const jdError = document.getElementById('jd-error');
+  const submitBtn = document.getElementById('submit-btn');
+
+  const scanConsole = document.getElementById('scan-console');
+  const apiError = document.getElementById('api-error');
+  const results = document.getElementById('results');
+  const formLogger = createScanLogger(document.getElementById('log-console'));
+
+  let snapshot = { resume:'', jd:'', context:'' };
+  let proposedChanges = [];
+
+  function animateScore(score){
+    const r = 68;
+    const circumference = 2*Math.PI*r;
+    const fg = document.getElementById('gauge-fg');
+    const numEl = document.getElementById('score-num');
+    fg.setAttribute('stroke-dasharray', circumference.toFixed(1));
+    let color = 'var(--coral)';
+    if(score >= 75) color = 'var(--cyan)';
+    else if(score >= 45) color = 'var(--amber)';
+    fg.setAttribute('stroke', color);
+
+    if(prefersReducedMotion){
+      fg.setAttribute('stroke-dashoffset', (circumference*(1-score/100)).toFixed(1));
+      numEl.textContent = score + '%';
+      return;
+    }
+    fg.setAttribute('stroke-dashoffset', circumference.toFixed(1));
+    const duration = 1100;
+    const start = performance.now();
+    function frame(now){
+      const t = Math.min(1, (now-start)/duration);
+      const eased = 1 - Math.pow(1-t, 3);
+      numEl.textContent = Math.round(score*eased) + '%';
+      fg.setAttribute('stroke-dashoffset', (circumference*(1-eased*score/100)).toFixed(1));
+      if(t < 1) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function updateApplyNote(){
+    const total = proposedChanges.length;
+    const approved = document.querySelectorAll('.change-toggle:checked').length;
+    const btn = document.getElementById('apply-btn');
+    btn.textContent = 'Apply approved changes (' + approved + '/' + total + ')';
+    document.getElementById('apply-note').textContent =
+      approved === 0 ? 'No edits approved — final resume will stay close to the original.' : '';
+  }
+
+  function renderChangesReview(changes){
+    proposedChanges = changes;
+    const list = document.getElementById('changes-list');
+    list.innerHTML = '';
+    changes.forEach(function(c, idx){
+      const item = document.createElement('div');
+      item.className = 'change-review-item';
+      item.dataset.idx = idx;
+
+      let diffHtml = '';
+      if(c.before && c.after){
+        diffHtml =
+          '<div class="change-diff">' +
+            '<div class="diff-before">' + escapeHtml(c.before) + '</div>' +
+            '<div class="diff-after">' + escapeHtml(c.after) + '</div>' +
+          '</div>';
+      }
+
+      item.innerHTML =
+        '<div class="change-review-top">' +
+          '<label class="toggle">' +
+            '<input type="checkbox" class="change-toggle" checked data-idx="' + idx + '">' +
+            '<span class="toggle-track"><span class="toggle-thumb"></span></span>' +
+          '</label>' +
+          '<div class="change-review-title">' + escapeHtml(c.change || '') + '</div>' +
+        '</div>' +
+        '<div class="change-review-reason">' + escapeHtml(c.reason || '') + '</div>' +
+        diffHtml;
+
+      list.appendChild(item);
+    });
+
+    list.querySelectorAll('.change-toggle').forEach(function(toggle){
+      toggle.addEventListener('change', function(){
+        toggle.closest('.change-review-item').classList.toggle('is-off', !toggle.checked);
+        updateApplyNote();
+      });
+    });
+    updateApplyNote();
+  }
+
+  document.getElementById('approve-all-btn').addEventListener('click', function(){
+    document.querySelectorAll('.change-toggle').forEach(function(t){
+      t.checked = true;
+      t.closest('.change-review-item').classList.remove('is-off');
+    });
+    updateApplyNote();
+  });
+  document.getElementById('reject-all-btn').addEventListener('click', function(){
+    document.querySelectorAll('.change-toggle').forEach(function(t){
+      t.checked = false;
+      t.closest('.change-review-item').classList.add('is-off');
+    });
+    updateApplyNote();
+  });
+
+  function renderMissing(missing){
+    const missingOutput = document.getElementById('missing-output');
+    if(!missing || missing.length === 0){
+      missingOutput.innerHTML = '<div class="no-missing hud-panel">No gaps flagged — your resume already demonstrates everything this posting asks for.</div>';
+    } else {
+      missingOutput.innerHTML =
+        '<div class="missing-card hud-panel hud-panel--warn"><p class="intro">THE POSTING ASKS FOR THESE, AND YOUR RESUME DOESN\'T SHOW THEM YET. WORTH A LINE IN YOUR COVER LETTER — NEVER INVENT THEM ON THE RESUME ITSELF.</p>' +
+        '<div class="skill-chips">' + missing.map(function(s){ return '<span class="skill-chip">' + escapeHtml(s) + '</span>'; }).join('') + '</div></div>';
+    }
+    injectCorners(missingOutput);
+  }
+
+  function resetResumeOutput(){
+    document.getElementById('resume-output').innerHTML = '<div class="resume-placeholder" id="resume-placeholder">Approve changes above, then click "Apply approved changes" to generate your final tailored resume.</div>';
+    document.getElementById('copy-btn').disabled = true;
+    document.getElementById('download-btn').disabled = true;
+  }
+
+  form.addEventListener('submit', async function(e){
+    e.preventDefault();
+    const resumeText = resumeInput.value.trim();
+    const jdText = jdInput.value.trim();
+    const context = contextInput.value.trim();
+
+    resumeError.style.display = resumeText ? 'none' : 'block';
+    jdError.style.display = jdText ? 'none' : 'block';
+    if(!resumeText || !jdText) return;
+
+    apiError.style.display = 'none';
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Scanning…';
+    scanConsole.classList.add('active');
+    formLogger.start();
+
+    try {
+      const data = await callBackend('analyze', { resumeText: resumeText, jdText: jdText, context: context });
+
+      snapshot = { resume: resumeText, jd: jdText, context: context };
+      formLogger.stop(true);
+
+      animateScore(Math.round(data.match_score || 0));
+      document.getElementById('score-note').innerHTML =
+        '<strong>' + escapeHtml(String(Math.round(data.match_score || 0))) + '% match before edits.</strong> ' +
+        escapeHtml(data.match_score_note || '');
+
+      renderChangesReview(data.changes || []);
+      renderMissing(data.missing_skills || []);
+      resetResumeOutput();
+
+      results.classList.add('active');
+      results.scrollIntoView({ behavior:'smooth' });
+
+    } catch(err){
+      formLogger.stop(false);
+      apiError.textContent = "Couldn't analyze your resume (" + err.message + ").";
+      apiError.style.display = 'block';
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Run scan';
+    }
+  });
+
+  /* ---------- phase 2: apply approved changes ---------- */
+  const applyBtn = document.getElementById('apply-btn');
+  const applyError = document.getElementById('apply-error');
+  const applyScanConsole = document.getElementById('apply-scan-console');
+  const applyLogger = createScanLogger(document.getElementById('apply-log-console'));
+  let lastTailoredText = '';
+
+  applyBtn.addEventListener('click', async function(){
+    const approvedIdx = Array.from(document.querySelectorAll('.change-toggle:checked')).map(function(t){ return parseInt(t.dataset.idx, 10); });
+    const approvedChanges = approvedIdx.map(function(i){ return proposedChanges[i]; });
+
+    applyError.style.display = 'none';
+    applyBtn.disabled = true;
+    applyScanConsole.classList.add('active');
+    applyLogger.start();
+
+    try {
+      const data = await callBackend('apply', {
+        resumeText: snapshot.resume,
+        jdText: snapshot.jd,
+        context: snapshot.context,
+        approvedChanges: approvedChanges
+      });
+
+      applyLogger.stop(true);
+
+      const resumeOutput = document.getElementById('resume-output');
+      resumeOutput.innerHTML = renderResumeMarkdown(data.tailored_resume || '');
+      lastTailoredText = resumeOutput.innerText;
+      document.getElementById('copy-btn').disabled = false;
+      document.getElementById('download-btn').disabled = false;
+      document.getElementById('apply-note').textContent = 'Applied ' + approvedChanges.length + ' of ' + proposedChanges.length + ' proposed changes.';
+
+      resumeOutput.closest('.result-block').scrollIntoView({ behavior:'smooth' });
+
+    } catch(err){
+      applyLogger.stop(false);
+      applyError.textContent = "Couldn't generate your tailored resume (" + err.message + ").";
+      applyError.style.display = 'block';
+    } finally {
+      applyBtn.disabled = false;
+    }
+  });
+
+  /* ---------- copy / download ---------- */
+  document.getElementById('copy-btn').addEventListener('click', function(){
+    if(!lastTailoredText) return;
+    navigator.clipboard.writeText(lastTailoredText).then(function(){
+      const btn = document.getElementById('copy-btn');
+      const original = btn.textContent;
+      btn.textContent = 'Copied';
+      setTimeout(function(){ btn.textContent = original; }, 1500);
+    });
+  });
+
+  document.getElementById('download-btn').addEventListener('click', function(){
+    if(!lastTailoredText) return;
+    const blob = new Blob([lastTailoredText], { type:'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'tailored-resume.txt';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+})();
+</script>
